@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GitHub User Lookup</title>
+    <style>
+        /* Basic Reset & Body Styling */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f7f6;
+            color: #333;
+            line-height: 1.6;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+        }
+
+        /* Main Container */
+        .container {
+            background-color: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        /* Form Styling */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        input[type="text"] {
+            width: calc(100% - 20px);
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: border-color 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            border-color: #007bff;
+            outline: none;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+
+        button {
+            display: block;
+            width: 100%;
+            padding: 12px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #0056b3;
+            transform: translateY(-1px);
+        }
+
+        button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background-color: #a0c7ed;
+            cursor: not-allowed;
+        }
+
+        /* Status and Error Messages */
+        #github-status {
+            padding: 10px;
+            margin-top: 20px;
+            border-radius: 5px;
+            text-align: center;
+            font-weight: bold;
+            display: none; /* Hidden by default, shown by JS */
+            color: #007bff; /* Default color for polite alerts */
+        }
+
+        .status-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status-error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        .status-info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+            display: block;
+        }
+
+        /* User Data Display */
+        #github-user-data {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        #github-user-data h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        #github-user-data p {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+        }
+        #github-user-data p strong {
+            min-width: 100px;
+            margin-right: 10px;
+            color: #555;
+        }
+
+        #github-user-data img {
+            display: block;
+            margin: 20px auto;
+            border-radius: 50%;
+            border: 3px solid #007bff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            max-width: 120px;
+            height: auto;
+        }
+
+        #github-user-data a {
+            color: #007bff;
+            text-decoration: none;
+        }
+
+        #github-user-data a:hover {
+            text-decoration: underline;
+        }
+
+        /* Utility classes */
+        .hidden {
+            display: none !important;
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border-width: 0;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+                margin: 10px;
+            }
+            h1 {
+                font-size: 24px;
+            }
+            button {
+                font-size: 16px;
+                padding: 10px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>GitHub User Profile Lookup</h1>
+
+        <form id="github-lookup-form">
+            <div class="form-group">
+                <label for="github-username-input">Enter GitHub Username:</label>
+                <input type="text" id="github-username-input" placeholder="e.g., octocat" required>
+            </div>
+            <button type="submit" id="github-lookup-button">Lookup User</button>
+        </form>
+
+        <!-- ARIA Live Region for status updates -->
+        <div id="github-status" aria-live="polite" role="status" class="sr-only"></div>
+
+        <div id="github-user-data" class="hidden">
+            <h2>User Profile Details</h2>
+            <img id="github-avatar" src="" alt="User Avatar">
+            <p><strong>Username:</strong> <span id="github-display-username"></span></p>
+            <p><strong>Name:</strong> <span id="github-display-name"></span></p>
+            <p><strong>Bio:</strong> <span id="github-display-bio"></span></p>
+            <p><strong>Followers:</strong> <span id="github-display-followers"></span></p>
+            <p><strong>Following:</strong> <span id="github-display-following"></span></p>
+            <p><strong>Public Repos:</strong> <span id="github-display-repos"></span></p>
+            <p><strong>Created At:</strong> <span id="github-created-at"></span></p>
+            <p><strong>Profile URL:</strong> <a id="github-profile-url" href="#" target="_blank" rel="noopener noreferrer"></a></p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const githubLookupForm = document.getElementById('github-lookup-form');
+            const githubUsernameInput = document.getElementById('github-username-input');
+            const githubLookupButton = document.getElementById('github-lookup-button');
+            const githubStatus = document.getElementById('github-status');
+            const githubUserData = document.getElementById('github-user-data');
+
+            // Display elements for user data
+            const githubAvatar = document.getElementById('github-avatar');
+            const githubDisplayUsername = document.getElementById('github-display-username');
+            const githubDisplayName = document.getElementById('github-display-name');
+            const githubDisplayBio = document.getElementById('github-display-bio');
+            const githubDisplayFollowers = document.getElementById('github-display-followers');
+            const githubDisplayFollowing = document.getElementById('github-display-following');
+            const githubDisplayRepos = document.getElementById('github-display-repos');
+            const githubCreatedAt = document.getElementById('github-created-at');
+            const githubProfileUrl = document.getElementById('github-profile-url');
+
+            /**
+             * Sets the status message in the ARIA live region and visually.
+             * @param {string} message - The message to display.
+             * @param {'info'|'success'|'error'} type - The type of status (for styling).
+             * @param {boolean} announceVisually - Whether to show the status visually or only for screen readers.
+             */
+            function setStatusMessage(message, type = 'info', announceVisually = false) {
+                // Clear previous status classes
+                githubStatus.classList.remove('status-info', 'status-success', 'status-error', 'sr-only');
+                githubStatus.style.display = 'none'; // Hide by default for visual display
+
+                // Set the message
+                githubStatus.textContent = message;
+
+                // Apply visual styling if requested
+                if (announceVisually) {
+                    githubStatus.style.display = 'block';
+                    if (type === 'success') {
+                        githubStatus.classList.add('status-success');
+                    } else if (type === 'error') {
+                        githubStatus.classList.add('status-error');
+                    } else {
+                        githubStatus.classList.add('status-info');
+                    }
+                } else {
+                    // Ensure it's only visible to screen readers if not visually announced
+                    githubStatus.classList.add('sr-only');
+                }
+            }
+
+            /**
+             * Formats a date string into a more readable format.
+             * @param {string} dateString - The date string from the API (e.g., "2011-01-25T18:44:36Z").
+             * @returns {string} Formatted date string or "N/A" if invalid.
+             */
+            function formatCreationDate(dateString) {
+                try {
+                    const date = new Date(dateString);
+                    if (isNaN(date.getTime())) {
+                        return 'N/A'; // Invalid date
+                    }
+                    return date.toLocaleDateString('en-US', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    });
+                } catch (e) {
+                    console.error("Error formatting date:", e);
+                    return 'N/A';
+                }
+            }
+
+            /**
+             * Handles the GitHub user lookup process.
+             * @param {Event} event - The form submission event.
+             */
+            async function handleGitHubLookup(event) {
+                event.preventDefault(); // Prevent default form submission
+
+                const username = githubUsernameInput.value.trim();
+                if (!username) {
+                    setStatusMessage('Please enter a GitHub username.', 'error', true);
+                    githubUserData.classList.add('hidden');
+                    return;
+                }
+
+                // Show loading state
+                githubLookupButton.disabled = true;
+                githubLookupButton.textContent = 'Looking up...';
+                githubUserData.classList.add('hidden'); // Hide previous results
+                setStatusMessage(`Lookup started for ${username}...`, 'info', true);
+
+                try {
+                    const response = await fetch(`https://api.github.com/users/${username}`);
+                    const data = await response.json();
+
+                    if (!response.ok) {
+                        // Handle API errors (e.g., user not found, rate limit)
+                        const errorMessage = data.message || 'An unknown error occurred.';
+                        setStatusMessage(`Error: ${errorMessage}. Could not find user "${username}". Please check the username and try again.`, 'error', true);
+                        return;
+                    }
+
+                    // Populate user data
+                    githubAvatar.src = data.avatar_url;
+                    githubAvatar.alt = `${data.login}'s avatar`;
+                    githubDisplayUsername.textContent = data.login;
+                    githubDisplayName.textContent = data.name || 'N/A';
+                    githubDisplayBio.textContent = data.bio || 'No bio available.';
+                    githubDisplayFollowers.textContent = data.followers;
+                    githubDisplayFollowing.textContent = data.following;
+                    githubDisplayRepos.textContent = data.public_repos;
+                    githubCreatedAt.textContent = formatCreationDate(data.created_at);
+                    githubProfileUrl.href = data.html_url;
+                    githubProfileUrl.textContent = data.html_url;
+
+                    githubUserData.classList.remove('hidden'); // Show results
+                    setStatusMessage(`Successfully loaded profile for ${username}.`, 'success', true);
+
+                } catch (error) {
+                    console.error('Fetch error:', error);
+                    setStatusMessage('Error: Network issue or API is unreachable. Please try again later.', 'error', true);
+                    githubUserData.classList.add('hidden'); // Ensure results are hidden on network error
+                } finally {
+                    // Re-enable button and reset text
+                    githubLookupButton.disabled = false;
+                    githubLookupButton.textContent = 'Lookup User';
+                }
+            }
+
+            // Attach event listener to the form
+            githubLookupForm.addEventListener('submit', handleGitHubLookup);
+        });
+    </script>
+</body>
+</html>
